@@ -47,6 +47,12 @@ const TABLES = [
   "moment_places",
   "moment_topics",
   "moment_media",
+  // Kepon：next_steps 依赖 directions，change_* 依赖 changes
+  "directions",
+  "next_steps",
+  "changes",
+  "change_directions",
+  "change_moments",
 ];
 
 /**

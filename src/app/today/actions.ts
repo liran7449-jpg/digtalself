@@ -281,3 +281,32 @@ export async function submitReflection(
   revalidatePath(`/days/${date}`);
   return { ok: true };
 }
+
+/**
+ * 勾选/取消勾选今天的 Kepon 任务。
+ *
+ * 放在 Today 的 actions 里而不是调 /api/v1/kepon/steps/:id/toggle：
+ * Today 是服务端渲染的，用 server action 能顺带 revalidate，
+ * 不需要前端自己维护一份任务状态。
+ */
+export async function toggleKeponStep(stepId: string): Promise<ActionResult> {
+  if (!stepId) return { ok: false, error: "缺少任务 id" };
+
+  try {
+    const { KeponService } = await import("@/services/kepon-service");
+    const { requireUserId } = await import("@/lib/session");
+
+    const repo = await getRepo();
+    const userId = await requireUserId();
+    const kepon = new KeponService(repo, userId);
+
+    await kepon.toggleStep(stepId);
+    revalidatePath("/today");
+    return { ok: true };
+  } catch (error) {
+    return {
+      ok: false,
+      error: error instanceof Error ? error.message : "操作失败",
+    };
+  }
+}

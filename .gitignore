@@ -64,3 +64,4 @@ scripts/import-*.mjs
 
 # Playwright MCP 调试产物
 .playwright-mcp/
+.backups/

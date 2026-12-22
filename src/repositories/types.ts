@@ -355,6 +355,121 @@ export interface GrowthEvidenceRepository {
 }
 
 /**
+ * Kepon: Direction Repository
+ *
+ * 「方向」独立于 goals 表。删一个方向不影响 Goals 页的目标，反之亦然。
+ */
+export interface DirectionRepository {
+  find(id: string): Promise<import("@/domain/kepon").Direction | null>;
+  /** 未归档的方向，按 sortOrder 排 */
+  list(): Promise<import("@/domain/kepon").Direction[]>;
+  create(input: {
+    title: string;
+    description?: string | null;
+    monthlyTarget?: string | null;
+  }): Promise<import("@/domain/kepon").Direction>;
+  update(
+    id: string,
+    patch: {
+      title?: string;
+      description?: string | null;
+      monthlyTarget?: string | null;
+      sortOrder?: number;
+    },
+  ): Promise<import("@/domain/kepon").Direction>;
+  /** 硬删除。级联删掉名下 next_steps，但不碰 Moment。 */
+  remove(id: string): Promise<void>;
+  /** 归档：不在列表显示，历史任务仍可追溯 */
+  archive(id: string): Promise<import("@/domain/kepon").Direction>;
+}
+
+/**
+ * Kepon: NextStep Repository
+ * 管理从月度目标拆解出的可执行任务
+ */
+export interface NextStepRepository {
+  find(id: string): Promise<import("@/domain/kepon").NextStep | null>;
+
+  create(data: {
+    userId: string;
+    directionId: string;
+    title: string;
+    estimatedTime: string | null;
+    month: string;
+    weekNumber: number;
+    scheduledDate: string | null;
+    createdBy: "user" | "ai";
+    aiContext?: object;
+  }): Promise<import("@/domain/kepon").NextStep>;
+
+  listByMonthWeek(
+    userId: string,
+    month: string,
+    weekNumber: number,
+  ): Promise<import("@/domain/kepon").NextStep[]>;
+
+  listByMonth(userId: string, month: string): Promise<import("@/domain/kepon").NextStep[]>;
+
+  /** 某一天的任务。Today 页面用。 */
+  listByDate(userId: string, date: string): Promise<import("@/domain/kepon").NextStep[]>;
+
+  listByDirection(directionId: string): Promise<import("@/domain/kepon").NextStep[]>;
+
+  update(
+    id: string,
+    patch: {
+      title?: string;
+      estimatedTime?: string | null;
+      scheduledDate?: string | null;
+      weekNumber?: number;
+    },
+  ): Promise<import("@/domain/kepon").NextStep>;
+
+  toggleDone(id: string): Promise<import("@/domain/kepon").NextStep>;
+
+  remove(id: string): Promise<void>;
+
+  removeByDirection(directionId: string): Promise<void>;
+}
+
+/**
+ * Kepon: Change Repository
+ * 管理本月已经发生的改变记录
+ */
+export interface ChangeRepository {
+  find(id: string): Promise<import("@/domain/kepon").Change | null>;
+
+  create(data: {
+    userId: string;
+    title: string;
+    description: string | null;
+    month: string;
+    date: string;
+  }): Promise<import("@/domain/kepon").Change>;
+
+  listByMonth(userId: string, month: string): Promise<import("@/domain/kepon").Change[]>;
+
+  update(
+    id: string,
+    patch: {
+      title?: string;
+      description?: string | null;
+    },
+  ): Promise<import("@/domain/kepon").Change>;
+
+  remove(id: string): Promise<void>;
+
+  // 关联操作
+  linkDirections(changeId: string, directionIds: string[]): Promise<void>;
+  unlinkDirections(changeId: string, directionIds: string[]): Promise<void>;
+  getLinkedDirections(changeId: string): Promise<import("@/domain/kepon").Direction[]>;
+
+  linkMoments(changeId: string, momentIds: string[]): Promise<void>;
+  unlinkMoments(changeId: string, momentIds: string[]): Promise<void>;
+  getLinkedMoments(changeId: string): Promise<Moment[]>;
+}
+
+/**
  * 全量导出。PRD 第 31 节把「用户能看到全部数据」列为 P0。
  *
  * ⚠️ 归属由 repo 实例绑定的 userId 决定，方法不收 userId 参数 ——
@@ -389,4 +504,8 @@ export interface Repositories {
   media: MediaRepository;
   growthEvidences: GrowthEvidenceRepository;
   exports: ExportRepository;
+  // Kepon repositories
+  directions: DirectionRepository;
+  nextSteps: NextStepRepository;
+  changes: ChangeRepository;
 }

@@ -12,6 +12,8 @@ import { MomentComposerWrapper } from "./MomentComposerWrapper";
 import { Timeline } from "./Timeline";
 import { MomentList } from "./MomentList";
 import { EndMyDay } from "./EndMyDay";
+import { KeponToday } from "./KeponToday";
+import { KeponService } from "@/services/kepon-service";
 
 // 个人数据每次都要读最新的，不缓存
 export const dynamic = "force-dynamic";
@@ -53,10 +55,13 @@ export default async function TodayPage() {
     );
   }
 
-  const [plans, moments, activeGoals] = await Promise.all([
+  const kepon = new KeponService(repo, userId);
+  const [plans, moments, activeGoals, keponSteps] = await Promise.all([
     repo.plans.listByDate(date),
     repo.moments.listByDate(date),
     repo.goals.listActive(),
+    // 今天的 Kepon 任务。没有就返回空数组，KeponToday 自己不渲染
+    kepon.getStepsByDate(date),
   ]);
 
   /**
@@ -117,6 +122,9 @@ export default async function TodayPage() {
           <FocusLine focus={day.focus} />
 
           <Timeline items={plans} />
+
+          {/* 本月方向今天的任务。没有则整块不渲染 */}
+          <KeponToday steps={keponSteps} />
 
           <div className="border-t border-line pt-7">
             <EndMyDay day={day} unfinishedCount={unfinishedCount} />

@@ -26,6 +26,9 @@ import { createPlaceRepository } from "./sqlite/place-repo";
 import { createTopicRepository } from "./sqlite/topic-repo";
 import { createMediaRepository } from "./sqlite/media-repo";
 import { createGrowthEvidenceRepository } from "./sqlite/growth-evidence-repo";
+import { createDirectionRepository } from "./sqlite/direction-repo";
+import { createNextStepRepository } from "./sqlite/next-step-repo";
+import { createChangeRepository } from "./sqlite/change-repo";
 
 /**
  * 用户表 repository，不绑定 userId。
@@ -60,6 +63,10 @@ export function repoFor(userId: string): Repositories {
     media: createMediaRepository(userId),
     growthEvidences: createGrowthEvidenceRepository(userId),
     exports: createExportRepository(userId),
+    // Kepon repositories
+    directions: createDirectionRepository(userId),
+    nextSteps: createNextStepRepository(userId),
+    changes: createChangeRepository(userId),
   };
 }
 

@@ -196,6 +196,8 @@ export const moments = pgTable(
     isMemory: boolean("is_memory").notNull().default(false),
     whyItMatters: text("why_it_matters"),
     aiSummary: text("ai_summary"),
+    // Kepon 字段
+    nextStepId: text("next_step_id"),
     createdAt,
     updatedAt,
   },
@@ -479,4 +481,144 @@ export const aiMessages = pgTable(
     createdAt,
   },
   (t) => [index("ai_messages_conversation_idx").on(t.conversationId, t.createdAt)],
+);
+
+/**
+ * ==================== Kepon Tables ====================
+ * Kepon: 月度目标管理与 AI 拆解系统
+ */
+
+/**
+ * Direction: Kepon 的「方向」。
+ *
+ * 独立于 goals 表，不是它的视图。
+ *
+ * 一开始「方向」直接复用 goals 行（靠 kepon_enabled 标记），结果两个
+ * 功能共享同一批数据：在 Goals 页删一个目标，Kepon 里对应的方向和它
+ * 名下所有任务一起消失，反之亦然。两者语义本来就不同 —— Goal 是
+ * 「要达成的事」，带状态机和里程碑；Direction 是「持续投入的领域」，
+ * 只关心本月目标和任务编排。所以彻底分表。
+ */
+export const directions = pgTable(
+  "directions",
+  {
+    id: text("id").primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .default("me")
+      .references(() => users.id, { onDelete: "cascade" }),
+    title: text("title").notNull(),
+    description: text("description"),
+    /** 本月目标，AI 拆解的输入 */
+    monthlyTarget: text("monthly_target"),
+    /** 列表排序，小的在前 */
+    sortOrder: integer("sort_order").notNull().default(0),
+    /** 归档后不在列表显示，但历史任务仍可追溯 */
+    archivedAt: timestamp("archived_at", { mode: "date", withTimezone: true }),
+    createdAt,
+    updatedAt,
+  },
+  (t) => [index("idx_directions_user").on(t.userId, t.sortOrder)],
+);
+
+/**
+ * NextStep: Kepon 拆解后的可执行任务
+ * 每个任务属于某个 Direction 的某个月份的某一周
+ */
+export const nextSteps = pgTable(
+  "next_steps",
+  {
+    id: text("id").primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .default("me")
+      .references(() => users.id, { onDelete: "cascade" }),
+    directionId: text("direction_id")
+      .notNull()
+      .references(() => directions.id, { onDelete: "cascade" }),
+    title: text("title").notNull(),
+    estimatedTime: text("estimated_time"),
+    month: text("month").notNull(), // "YYYY-MM"
+    weekNumber: integer("week_number").notNull(), // 1-5
+    scheduledDate: text("scheduled_date"), // "YYYY-MM-DD"
+    done: boolean("done").notNull().default(false),
+    completedAt: timestamp("completed_at", { mode: "date", withTimezone: true }),
+    createdBy: text("created_by").notNull(), // "user" | "ai"
+    aiContext: jsonb("ai_context"),
+    createdAt,
+    updatedAt,
+  },
+  (t) => [
+    index("idx_next_steps_user_month").on(t.userId, t.month),
+    index("idx_next_steps_user_month_week").on(t.userId, t.month, t.weekNumber),
+    index("idx_next_steps_direction").on(t.directionId),
+  ],
+);
+
+/**
+ * Change: 本月已经发生的改变
+ * 用于记录真实成果和进展，而不只是任务完成数量
+ */
+export const changes = pgTable(
+  "changes",
+  {
+    id: text("id").primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .default("me")
+      .references(() => users.id, { onDelete: "cascade" }),
+    title: text("title").notNull(),
+    description: text("description"),
+    month: text("month").notNull(), // "YYYY-MM"
+    date: text("date").notNull(), // "YYYY-MM-DD"
+    createdAt,
+    updatedAt,
+  },
+  (t) => [
+    index("idx_changes_user_month").on(t.userId, t.month),
+    index("idx_changes_date").on(t.date),
+  ],
+);
+
+/**
+ * Change ↔ Direction 多对多关联。
+ *
+ * 指向 directions 而不是 goals：Change 是 Kepon 的概念
+ * （「本月发生的改变」），和 Goals 页的目标体系无关。
+ */
+export const changeDirections = pgTable(
+  "change_directions",
+  {
+    changeId: text("change_id")
+      .notNull()
+      .references(() => changes.id, { onDelete: "cascade" }),
+    directionId: text("direction_id")
+      .notNull()
+      .references(() => directions.id, { onDelete: "cascade" }),
+  },
+  (t) => [
+    primaryKey({ columns: [t.changeId, t.directionId] }),
+    index("idx_change_directions_change").on(t.changeId),
+    index("idx_change_directions_direction").on(t.directionId),
+  ],
+);
+
+/**
+ * Change ↔ Moment 多对多关联
+ */
+export const changeMoments = pgTable(
+  "change_moments",
+  {
+    changeId: text("change_id")
+      .notNull()
+      .references(() => changes.id, { onDelete: "cascade" }),
+    momentId: text("moment_id")
+      .notNull()
+      .references(() => moments.id, { onDelete: "cascade" }),
+  },
+  (t) => [
+    primaryKey({ columns: [t.changeId, t.momentId] }),
+    index("idx_change_moments_change").on(t.changeId),
+    index("idx_change_moments_moment").on(t.momentId),
+  ],
 );

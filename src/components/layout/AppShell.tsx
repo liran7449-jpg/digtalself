@@ -11,6 +11,7 @@ import { getLatestChangelogDate } from "@/lib/changelog";
 const NAV = [
   { href: "/today", label: "Today" },
   { href: "/moments", label: "Moments" },
+  { href: "/kepon", label: "Kepon" },
   { href: "/me", label: "Me" },
 ] as const;
 
