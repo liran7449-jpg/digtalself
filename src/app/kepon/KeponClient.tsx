@@ -78,7 +78,7 @@ export function KeponClient() {
         <div className="space-y-2">
           <h1 className="font-display text-heading text-ink">Kepon</h1>
           <p className="text-body text-ink-soft">
-            你定义方向，AI 帮你拆解成每天可执行的事。
+            定义方向，AI 拆解成每天可执行的事。
           </p>
         </div>
 
