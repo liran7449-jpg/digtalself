@@ -18,6 +18,13 @@ export default async function ChangelogPage() {
   // 硬编码的更新日志内容
   const updates = [
     {
+      date: "2026-12-23",
+      items: [
+        { title: "🌱 Kepon — 每个月，往前走一点", desc: "写下这个月想往哪里走，AI 帮你把它拆成每天能做的小事。做完一件，勾掉一件；月底回头看，记下真正发生了的改变。愿生活也像 Kepon 一样，一直往前，不断成长。" },
+        { title: "☀️ Today 里的今日任务", desc: "当天安排好的 Kepon 任务会出现在 Today，顺手就能勾掉，不用来回切换。" },
+      ]
+    },
+    {
       date: "2026-10-17",
       items: [
         { title: "✨ 时间线导航优化", desc: "点击日历日期可快速定位到该天的记录，右侧日历显示选中状态。点击未加载日期时，自动滚动到底部引导加载更多。" },

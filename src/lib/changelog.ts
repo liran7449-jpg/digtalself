@@ -5,7 +5,7 @@
 export function getLatestChangelogDate(): Date {
   // 硬编码最新日期，每次更新 CHANGELOG.md 时手动更新这里
   // 或者在构建时通过环境变量注入
-  return new Date('2026-10-17');
+  return new Date('2026-12-23');
 }
 
 /**

@@ -4,7 +4,7 @@
  * 用于更新公告：用户的 lastSeenVersion < APP_VERSION 时显示弹窗。
  * 有新功能上线时手动递增版本号（如 1.1.0 → 1.2.0）。
  */
-export const APP_VERSION = "1.2.0";
+export const APP_VERSION = "1.3.0";
 
 /**
  * 更新公告内容。
@@ -21,6 +21,16 @@ export const CHANGELOG: Record<
     cta?: { label: string; href: string };
   }
 > = {
+  "1.3.0": {
+    title: "Kepon — 每天往前一小步",
+    description: "写下这个月想往哪里走，剩下的，交给每一天。",
+    highlights: [
+      "定下本月方向，AI 帮你拆成每天能做的事",
+      "今天的任务会出现在 Today，做完就勾掉",
+      "记下这个月真正发生的改变",
+    ],
+    cta: { label: "去 Kepon 看看", href: "/kepon" },
+  },
   "1.2.0": {
     title: "AI Butler — 陪你回顾和整理",
     description: "点击右上角 ✦ 按钮，AI 能看到你的记录和目标，陪你回顾、整理、聊聊。",
