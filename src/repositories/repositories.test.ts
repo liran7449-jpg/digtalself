@@ -394,13 +394,13 @@ describe("Moment", () => {
 
   it("凌晨 2:30 归属前一天", async () => {
     const { repo, toDayKey, previousDay } = await load();
-    const at = new Date();
-    at.setHours(2, 30, 0, 0);
+    // 用固定时刻构造北京时间：2026-12-24 02:30（归前一天）与同日 09:00（自然日）。
+    // 不用本地 setHours，避免测试依赖运行机器时区（生产为 UTC）。
+    const at = new Date("2026-12-23T18:30:00Z");
     const m = await repo.moments.capture({ content: "凌晨两点半" }, at);
-    // at 当天的 09:00 对应的 DayKey 才是「自然日」，凌晨应落在它前一天
-    const natural = new Date(at);
-    natural.setHours(9, 0, 0, 0);
+    const natural = new Date("2026-12-24T01:00:00Z");
     expect(m.date).toBe(previousDay(toDayKey(natural)));
+    expect(m.date).toBe("2026-12-23");
   });
 });
 

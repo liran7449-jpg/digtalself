@@ -14,6 +14,11 @@ export type DayKey = string; // "YYYY-MM-DD"
 
 const DAY_KEY_RE = /^\d{4}-\d{2}-\d{2}$/;
 
+/** 把任意时刻转成「墙上时钟是北京时间」的 Date，后续用本地 getter 即得北京时间。 */
+export function chinaWallClock(at: Date): Date {
+  return new Date(at.toLocaleString("en-US", { timeZone: "Asia/Shanghai" }));
+}
+
 export function isDayKey(v: string): boolean {
   if (!DAY_KEY_RE.test(v)) return false;
   const [y, m, d] = v.split("-").map(Number);
@@ -30,11 +35,9 @@ function format(d: Date): DayKey {
   return `${y}-${m}-${day}`;
 }
 
-/** 给定时刻属于哪个 DayKey。凌晨 4 点前算前一天。 */
+/** 给定时刻属于哪个 DayKey。凌晨 4 点前算前一天。按北京时间，不依赖服务器时区。 */
 export function toDayKey(at: Date = new Date()): DayKey {
-  // 强制使用 Asia/Shanghai 时区（UTC+8）避免服务器时区不一致
-  const chinaTime = new Date(at.toLocaleString('en-US', { timeZone: 'Asia/Shanghai' }));
-  const shifted = new Date(chinaTime);
+  const shifted = chinaWallClock(at);
   shifted.setHours(shifted.getHours() - DAY_BOUNDARY_HOUR);
   return format(shifted);
 }
@@ -75,7 +78,7 @@ export function formatDayHeading(key: DayKey, today: DayKey): string {
 export type TimeOfDay = "morning" | "afternoon" | "evening" | "night";
 
 export function timeOfDay(at: Date = new Date()): TimeOfDay {
-  const h = at.getHours();
+  const h = chinaWallClock(at).getHours();
   if (h >= DAY_BOUNDARY_HOUR && h < 12) return "morning";
   if (h < 18) return "afternoon";
   if (h < 23) return "evening";
@@ -96,14 +99,20 @@ export function greeting(at: Date = new Date()): string {
   }
 }
 
-/** "HH:mm"，Timeline 用 */
+/**
+ * "HH:mm"，Timeline 用。
+ *
+ * 强制按北京时间（UTC+8）格式化，避免依赖服务器时区。
+ * AI 上下文和页面显示的时刻要保持一致。
+ */
 export function formatClock(at: Date): string {
-  return `${String(at.getHours()).padStart(2, "0")}:${String(at.getMinutes()).padStart(2, "0")}`;
+  const chinaTime = chinaWallClock(at);
+  return `${String(chinaTime.getHours()).padStart(2, "0")}:${String(chinaTime.getMinutes()).padStart(2, "0")}`;
 }
 
-/** 不做凌晨偏移的自然日历日，仅用于和 DayKey 比对。 */
+/** 不做凌晨偏移的自然日历日，仅用于和 DayKey 比对。按北京时间。 */
 export function naturalDayKey(at: Date): DayKey {
-  return format(at);
+  return format(chinaWallClock(at));
 }
 
 /**

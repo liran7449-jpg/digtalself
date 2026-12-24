@@ -8,11 +8,11 @@
 import { db } from "@/db/client";
 import { days, goals, moments, momentGoals } from "@/db/schema";
 import { and, desc, eq, gte, sql } from "drizzle-orm";
-import { toDayKey, addDays, formatDayLong, formatClock } from "@/domain/day-key";
+import { toDayKey, addDays, formatDayLong, formatClock, chinaWallClock } from "@/domain/day-key";
 import { MOOD_LABELS } from "@/domain/labels";
 import type { Mood } from "@/domain/enums";
 
-const MAX_MOMENTS = 300; // 扩大到 300 条
+const MAX_MOMENTS = 300; // 全部历史最多 300 条
 const MOMENT_TRUNCATE = 200; // 每条截短到 200 字
 const MOMENT_TOKEN_BUDGET = 8000; // 粗略估算：中文 1 token ≈ 1.5 字，给 Moment 留 12000 字左右
 
@@ -39,12 +39,13 @@ export async function buildAiContext(userId: string): Promise<AiContext> {
       .where(and(eq(goals.userId, userId), eq(goals.status, "active")))
       .orderBy(desc(goals.createdAt)),
 
-    // 所有 Moment，优先与目标相关的，再按时间倒序
+    // 全部历史最多 MAX_MOMENTS 条，优先与目标相关的，再按时间倒序
     db
       .select({
         id: moments.id,
         date: moments.date,
         createdAt: moments.createdAt,
+        occurredAt: moments.occurredAt,
         type: moments.type,
         content: moments.content,
         imageCount: sql<number>`(SELECT COUNT(*) FROM moment_media WHERE moment_id = ${moments.id})`,
@@ -57,7 +58,7 @@ export async function buildAiContext(userId: string): Promise<AiContext> {
       .where(eq(moments.userId, userId))
       .orderBy(
         sql`CASE WHEN ${goals.id} IS NOT NULL THEN 1 ELSE 0 END DESC`, // 有目标的优先
-        desc(moments.createdAt)
+        desc(moments.occurredAt)
       )
       .limit(MAX_MOMENTS),
 
@@ -72,8 +73,7 @@ export async function buildAiContext(userId: string): Promise<AiContext> {
   // 组装文本
   let text = `# 当前时间\n今天是 ${formatDayLong(todayKey, "zh-CN")}`;
   const dow = ["日", "一", "二", "三", "四", "五", "六"];
-  const d = new Date();
-  text += ` 星期${dow[d.getDay()]}\n\n`;
+  text += ` 星期${dow[chinaWallClock(new Date()).getDay()]}\n\n`;
 
   // 目标
   if (activeGoals.length > 0) {
@@ -109,7 +109,7 @@ export async function buildAiContext(userId: string): Promise<AiContext> {
     let included = 0;
 
     for (const m of recentMoments) {
-      const time = formatClock(m.createdAt);
+      const time = formatClock(m.occurredAt);
       let line = `**${formatDayLong(m.date, "zh-CN")} ${time}**`;
       if (m.goalTitle) line += ` [${m.goalTitle}]`;
       line += `\n`;
