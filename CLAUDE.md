@@ -1,2 +1,3 @@
 @docs/PROJECT_RULES.md
+@docs/AGENT_HANDBOOK.md
 @AGENTS.md
