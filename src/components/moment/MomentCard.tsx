@@ -51,8 +51,9 @@ function ImageGrid({
     return (
       <div className="mt-3 overflow-hidden rounded-card">
         <img
-          src={`/api/v1/media/${images[0].id}`}
+          src={`/api/v1/media/${images[0].id}?size=thumb`}
           alt=""
+          loading="lazy"
           onClick={(e) => {
             e.preventDefault();
             onImageClick(0);
@@ -69,8 +70,9 @@ function ImageGrid({
         {images.map((img, i) => (
           <img
             key={img.id}
-            src={`/api/v1/media/${img.id}`}
+            src={`/api/v1/media/${img.id}?size=thumb`}
             alt=""
+            loading="lazy"
             onClick={(e) => {
               e.preventDefault();
               onImageClick(i);
@@ -86,8 +88,9 @@ function ImageGrid({
     return (
       <div className="mt-3 grid grid-cols-2 gap-2">
         <img
-          src={`/api/v1/media/${images[0].id}`}
+          src={`/api/v1/media/${images[0].id}?size=thumb`}
           alt=""
+          loading="lazy"
           onClick={(e) => {
             e.preventDefault();
             onImageClick(0);
@@ -97,8 +100,9 @@ function ImageGrid({
         {images.slice(1).map((img, i) => (
           <img
             key={img.id}
-            src={`/api/v1/media/${img.id}`}
+            src={`/api/v1/media/${img.id}?size=thumb`}
             alt=""
+            loading="lazy"
             onClick={(e) => {
               e.preventDefault();
               onImageClick(i + 1);
@@ -123,8 +127,9 @@ function ImageGrid({
           }}
         >
           <img
-            src={`/api/v1/media/${img.id}`}
+            src={`/api/v1/media/${img.id}?size=thumb`}
             alt=""
+            loading="lazy"
             className="h-full w-full object-cover"
           />
           {i === 3 && remaining > 0 && (

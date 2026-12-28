@@ -72,7 +72,7 @@ export function PhotoWall({ photos }: PhotoWallProps) {
               className="w-full focus:outline-none focus-visible:ring-2 focus-visible:ring-brand"
             >
               <img
-                src={`/api/v1/media/${photo.mediaId}`}
+                src={`/api/v1/media/${photo.mediaId}?size=thumb`}
                 alt={photo.content || ""}
                 loading="lazy"
                 className="w-full transition-transform duration-200 group-hover:scale-105"

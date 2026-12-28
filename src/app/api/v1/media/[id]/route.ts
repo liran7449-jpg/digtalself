@@ -31,7 +31,11 @@ export async function GET(
   }
 
   // 读取文件（通过存储适配层）
-  const buffer = await storage.read(media.storageKey);
+  // ?size=thumb：列表和缩略图场景用上传时生成的缩略图（最大宽 400px）。
+  // 没有缩略图的（视频、早期数据）回落到原文件。
+  const wantThumb = request.nextUrl.searchParams.get("size") === "thumb";
+  const key = wantThumb && media.thumbnailKey ? media.thumbnailKey : media.storageKey;
+  const buffer = await storage.read(key);
   if (!buffer) {
     return NextResponse.json({ error: "File not found in storage" }, { status: 404 });
   }

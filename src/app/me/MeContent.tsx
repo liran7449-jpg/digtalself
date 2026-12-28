@@ -462,8 +462,9 @@ export function MeContent({
                           {m.mediaPaths.slice(0, 3).map((path) => (
                             <img
                               key={path}
-                              src={`/api/v1/media/${path.split("/").pop()}`}
+                              src={`/api/v1/media/${path.split("/").pop()}?size=thumb`}
                               alt=""
+                              loading="lazy"
                               className="h-20 w-20 rounded object-cover"
                             />
                           ))}
