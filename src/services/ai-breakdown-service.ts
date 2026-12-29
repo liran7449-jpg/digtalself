@@ -114,7 +114,7 @@ export class AIBreakdownService {
      * 模型会照抄，排出不合逻辑的时间。
      */
     const exampleDate = upcoming[0]?.start ?? `${month}-01`;
-    const exampleTitle = `${formatDateLabel(exampleDate)}晚8:00-8:45 选书并制定阅读清单：心理、经济、历史、传记各一本`;
+    const exampleTitle = `${formatDateLabel(exampleDate)}晚20:00-20:45 选书并制定阅读清单：心理、经济、历史、传记各一本`;
 
     /**
      * 已占用时段，按日期排好列出来。
@@ -174,7 +174,7 @@ ${weekLines}
 格式：\`M月D日周X<时段>H:MM-H:MM <具体做什么>\`
 
 正确示例：
-- \`10月19日周一晚8:00-8:45 选书并制定阅读清单：心理、经济、历史、传记各一本\`
+- \`10月19日周一晚20:00-20:45 选书并制定阅读清单：心理、经济、历史、传记各一本\`
 - \`10月24日周六上午9:00-10:30 读《深度工作》第1-3章并记录3个要点\`
 
 错误示例（不要这样写）：
@@ -184,7 +184,7 @@ ${weekLines}
 
 要求：
 - 日期和 scheduledDate 必须一致
-- 时段用「上午 / 下午 / 晚」，时间用 24 小时内的 H:MM-H:MM
+- 时段词和时间一致：「上午」配 12 点前，「下午」配 12-17 点，「晚」配 18 点后。小时一律写 24 小时制，如「晚20:00」而不是「晚8:00」
 - 冒号后写清具体做什么，不要只写「读书」「运动」
 
 ## 输出要求
@@ -219,7 +219,7 @@ ${weekLines}
    */
   private formatAvailableTime(availableTime?: AIBreakdownInput["availableTime"]): string {
     if (!availableTime) {
-      return `- 工作日晚上：8:00 PM 之后
+      return `- 工作日晚上：20:00 之后
 - 周末上午：9:00 AM - 12:00 PM
 - 周末下午：2:00 PM - 5:00 PM`;
     }
