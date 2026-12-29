@@ -7,6 +7,7 @@ import { userRepo } from "@/repositories";
 import { getCurrentUserId } from "@/lib/session";
 import { getAiConfig } from "@/lib/ai/config";
 import { getLatestChangelogDate } from "@/lib/changelog";
+import { Tracker } from "@/lib/analytics/Tracker";
 
 const NAV = [
   { href: "/today", label: "Today" },
@@ -52,6 +53,7 @@ export async function AppShell({
 
   return (
     <div className="min-h-dvh">
+      {me && <Tracker />}
       <header className="sticky top-[env(safe-area-inset-top,0px)] z-50 border-b border-line bg-paper">
         <div
           className={`mx-auto flex items-center justify-between px-6 py-4 sm:px-10 ${
@@ -65,6 +67,7 @@ export async function AppShell({
                 <Link
                   key={n.href}
                   href={n.href}
+                  data-track-nav={n.href.slice(1)}
                   aria-current={active ? "page" : undefined}
                   className={`transition-colors duration-[var(--duration-quick)] ${
                     active

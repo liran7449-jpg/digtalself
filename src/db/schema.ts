@@ -622,3 +622,27 @@ export const changeMoments = pgTable(
     index("idx_change_moments_moment").on(t.momentId),
   ],
 );
+
+/**
+ * 行为埋点。只记「做了什么、什么时候」，不记内容。
+ *
+ * 不接第三方统计：这是私密日记产品，行为数据也只存在自己的库里。
+ * props 只放枚举值和数字（路径、耗时、次数），禁止放正文、标题、IP。
+ */
+export const events = pgTable(
+  "events",
+  {
+    id: text("id").primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    /** login / app_open / page_time / nav_click / ai_message */
+    name: text("name").notNull(),
+    props: jsonb("props").$type<Record<string, string | number | boolean>>(),
+    createdAt,
+  },
+  (t) => [
+    index("idx_events_user_time").on(t.userId, t.createdAt),
+    index("idx_events_name_time").on(t.name, t.createdAt),
+  ],
+);

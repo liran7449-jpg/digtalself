@@ -9,6 +9,7 @@ import { NextRequest, NextResponse } from "next/server";
 import bcrypt from "bcryptjs";
 import { userRepo } from "@/repositories";
 import { login } from "@/lib/session";
+import { track } from "@/lib/analytics/track";
 
 /**
  * 认证失败时的固定延迟。
@@ -52,6 +53,7 @@ export async function POST(request: NextRequest) {
     }
 
     await login(creds.id, { mustChangePassword: creds.mustChangePassword });
+    await track(creds.id, "login");
 
     return NextResponse.json({
       success: true,

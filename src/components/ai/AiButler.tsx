@@ -200,6 +200,7 @@ export function AiButler({ provider }: { provider: string }) {
       <button
         type="button"
         onClick={() => setOpen((o) => !o)}
+        data-track-nav={open ? undefined : "ai"}
         aria-label="打开 AI"
         className={`flex size-11 cursor-pointer items-center justify-center rounded-soft text-ai transition-colors hover:bg-ai-soft ${open ? "bg-ai-soft" : ""}`}
       >

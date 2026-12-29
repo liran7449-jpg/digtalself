@@ -71,6 +71,13 @@
       "when": 1792637650864,
       "tag": "0009_split_directions_from_goals",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1798513585898,
+      "tag": "0010_add_events",
+      "breakpoints": true
     }
   ]
 }

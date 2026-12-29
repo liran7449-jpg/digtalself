@@ -13,6 +13,7 @@ import { checkRateLimit } from "@/lib/ai/rate-limit";
 import { buildAiContext } from "@/lib/ai/context";
 import { buildSystemPrompt } from "@/lib/ai/system-prompt";
 import { streamAi } from "@/lib/ai/stream";
+import { track } from "@/lib/analytics/track";
 import { db } from "@/db/client";
 import { aiConversations, aiMessages } from "@/db/schema";
 import { and, eq } from "drizzle-orm";
@@ -108,6 +109,10 @@ export async function POST(request: NextRequest) {
   // 流式响应
   const encoder = new TextEncoder();
   let assistantText = "";
+  // 埋点：只记轮数和耗时，不记对话内容
+  const startedAt = Date.now();
+  let firstTokenMs = -1;
+  let failed = false;
 
   const stream = new ReadableStream({
     async start(controller) {
@@ -119,10 +124,12 @@ export async function POST(request: NextRequest) {
           signal: request.signal,
         })) {
           if (chunk.type === "text" && chunk.text) {
+            if (firstTokenMs < 0) firstTokenMs = Date.now() - startedAt;
             assistantText += chunk.text;
             controller.enqueue(encoder.encode(chunk.text));
           } else if (chunk.type === "error") {
             console.error("AI stream error:", chunk.error);
+            failed = true;
             break;
           } else if (chunk.type === "done") {
             break;
@@ -130,7 +137,14 @@ export async function POST(request: NextRequest) {
         }
       } catch (err) {
         console.error("Stream failed:", err);
+        failed = true;
       } finally {
+        await track(userId, "ai_message", {
+          round: Math.ceil(allHistory.length / 2),
+          firstTokenMs,
+          totalMs: Date.now() - startedAt,
+          ok: !failed && assistantText.trim().length > 0,
+        });
         // 存 AI 回复
         if (assistantText.trim()) {
           await db.insert(aiMessages).values({
