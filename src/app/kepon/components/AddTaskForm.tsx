@@ -14,6 +14,7 @@ import { useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { formatDateLabel } from "@/domain/task-time";
 import { keponTimeService } from "@/services/kepon-time-service";
+import { TimeRangePicker, slotOf } from "./TimeRangePicker";
 import type { DirectionWithProgress } from "@/domain/kepon";
 
 interface AddTaskFormProps {
@@ -25,14 +26,6 @@ interface AddTaskFormProps {
   onSuccess: () => void;
   onCancel: () => void;
 }
-
-/** 常用时段，覆盖「工作日晚上 / 周末整块时间」两类 */
-const SLOT_PRESETS = [
-  { label: "晚 8:00-9:00", value: "晚8:00-9:00" },
-  { label: "晚 9:00-10:00", value: "晚9:00-10:00" },
-  { label: "上午 9:00-10:30", value: "上午9:00-10:30" },
-  { label: "下午 2:00-3:30", value: "下午2:00-3:30" },
-] as const;
 
 export function AddTaskForm({
   date,
@@ -48,9 +41,9 @@ export function AddTaskForm({
 
   const [targetDate, setTargetDate] = useState(date ?? fallbackDate);
   const [directionId, setDirectionId] = useState(directions[0]?.id ?? "");
-  const [slot, setSlot] = useState<string>(SLOT_PRESETS[0].value);
+  const [start, setStart] = useState("20:00");
+  const [end, setEnd] = useState("21:00");
   const [content, setContent] = useState("");
-  const [estimatedTime, setEstimatedTime] = useState("");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -71,8 +64,8 @@ export function AddTaskForm({
         body: JSON.stringify({
           directionId,
           // 拼成统一格式，和 AI 生成的任务一致
-          title: `${formatDateLabel(targetDate)}${slot} ${content.trim()}`,
-          estimatedTime: estimatedTime.trim() || null,
+          title: `${formatDateLabel(targetDate)}${slotOf(start, end)} ${content.trim()}`.replace(/ +/g, " "),
+          estimatedTime: null,
           month,
           weekNumber: hit?.weekNumber ?? weekNumber,
           scheduledDate: targetDate,
@@ -136,37 +129,10 @@ export function AddTaskForm({
           </select>
         </div>
 
-        <div className="min-w-[9rem]">
-          <label htmlFor="task-slot" className="mb-1 block text-xs text-ink-muted">
-            时间段
-          </label>
-          <select
-            id="task-slot"
-            value={slot}
-            onChange={(e) => setSlot(e.target.value)}
-            className="w-full rounded-soft border border-line bg-paper px-2 py-1.5 text-small text-ink focus:outline-none focus:ring-2 focus:ring-brand/20"
-          >
-            {SLOT_PRESETS.map((s) => (
-              <option key={s.value} value={s.value}>
-                {s.label}
-              </option>
-            ))}
-          </select>
+        <div className="basis-full">
+          <TimeRangePicker start={start} end={end} onChange={(n) => { setStart(n.start); setEnd(n.end); }} />
         </div>
 
-        <div className="w-24">
-          <label htmlFor="task-est" className="mb-1 block text-xs text-ink-muted">
-            时长
-          </label>
-          <input
-            id="task-est"
-            type="text"
-            value={estimatedTime}
-            onChange={(e) => setEstimatedTime(e.target.value)}
-            placeholder="1小时"
-            className="w-full rounded-soft border border-line bg-paper px-2 py-1.5 text-small text-ink focus:outline-none focus:ring-2 focus:ring-brand/20"
-          />
-        </div>
       </div>
 
       <div>
@@ -183,7 +149,7 @@ export function AddTaskForm({
           autoFocus
         />
         <p className="mt-1 text-xs text-ink-faint">
-          会存成「{formatDateLabel(targetDate)}{slot} {content.trim() || "…"}」
+          会存成「{formatDateLabel(targetDate)}{slotOf(start, end)} {content.trim() || "…"}」
         </p>
       </div>
 

@@ -114,3 +114,61 @@ export function stripDatePrefix(title: string): string {
   // 全被剥掉说明标题只有日期，那就保留原文
   return stripped.trim() || title;
 }
+
+/** 时段词：小时数小于 12 时才加，避免出现「晚20:00」 */
+function periodWord(hour: number): string {
+  if (hour >= 12) return hour < 18 ? "下午" : "晚";
+  return hour < 6 ? "凌晨" : "上午";
+}
+
+function hhmm(minutes: number): string {
+  const h = Math.floor(minutes / 60);
+  const m = minutes % 60;
+  return `${h}:${String(m).padStart(2, "0")}`;
+}
+
+/**
+ * 把「开始、结束」的分钟数拼成标题里的时间段：「晚8:00-9:00」。
+ * 结束不晚于开始时返回空串（调用方提示用户）。
+ */
+export function slotFromRange(startMin: number, endMin: number): string {
+  if (endMin <= startMin) return "";
+  return `${periodWord(Math.floor(startMin / 60))}${hhmm(startMin)}-${hhmm(endMin)}`;
+}
+
+/** 「HH:MM」→ 分钟数；不合法返回 null */
+export function parseHHMM(value: string): number | null {
+  const m = value.match(/^(\d{1,2}):(\d{2})$/);
+  if (!m) return null;
+  const h = Number(m[1]);
+  const min = Number(m[2]);
+  if (h > 23 || min > 59) return null;
+  return h * 60 + min;
+}
+
+/**
+ * 从已存的时间段文本还原出开始、结束分钟，给时间选择器回填。
+ * 认不出时返回 null，调用方退回文本输入。
+ */
+export function rangeFromSlot(slot: string): { start: number; end: number } | null {
+  const m = slot.match(/(\d{1,2}):(\d{2})(?:\s*[-–~至]\s*(\d{1,2}):(\d{2}))?/);
+  if (!m) return null;
+  let startH = Number(m[1]);
+  const startM = Number(m[2]);
+  if (/[晚夜]|下午/.test(slot.slice(0, m.index ?? 0)) && startH < 12) startH += 12;
+  const start = startH * 60 + startM;
+  if (!m[3]) return { start, end: start };
+  let endH = Number(m[3]);
+  if (endH < startH) endH += 12;
+  return { start, end: endH * 60 + Number(m[4]) };
+}
+
+/** 时长的可读形式：「45 分钟」「1 小时」「1 小时 30 分」 */
+export function formatDuration(min: number): string {
+  if (min <= 0) return "";
+  const h = Math.floor(min / 60);
+  const m = min % 60;
+  if (h === 0) return `${m} 分钟`;
+  if (m === 0) return `${h} 小时`;
+  return `${h} 小时 ${m} 分`;
+}
