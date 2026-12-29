@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition, useRef, useEffect } from "react";
+import { useState, useRef, useEffect } from "react";
 import type { Day } from "@/domain/models";
 import type { Mood } from "@/domain/enums";
 import { MOOD_LABELS } from "@/domain/labels";
@@ -14,7 +14,8 @@ import { updateDayState } from "./actions";
  */
 export function MyState({ day }: { day: Day }) {
   const [moodOpen, setMoodOpen] = useState(false);
-  const [pending, startTransition] = useTransition();
+  // 先本地改、再后台保存：点击立刻有反馈，不用等往返美国的请求回来
+  const [mood, setMoodLocal] = useState<Mood | null>(day.mood);
   const [error, setError] = useState<string | null>(null);
   const moodRef = useRef<HTMLDivElement>(null);
 
@@ -30,12 +31,16 @@ export function MyState({ day }: { day: Day }) {
     return () => document.removeEventListener("mousedown", handleClick);
   }, [moodOpen]);
 
-  function setMood(mood: Mood) {
+  function pickMood(next: Mood) {
+    const previous = mood;
+    setMoodLocal(next);
+    setMoodOpen(false);
     setError(null);
-    startTransition(async () => {
-      const res = await updateDayState("mood", mood);
-      if (!res.ok) setError(res.error);
-      else setMoodOpen(false);
+    void updateDayState("mood", next).then((res) => {
+      if (!res.ok) {
+        setMoodLocal(previous);
+        setError(res.error);
+      }
     });
   }
 
@@ -50,9 +55,9 @@ export function MyState({ day }: { day: Day }) {
               hover:bg-paper-raised hover:text-ink"
         >
           <span
-            className={`size-2.5 rounded-full ${day.mood && MOOD_LABELS[day.mood] ? MOOD_LABELS[day.mood].color : "bg-line-strong"}`}
+            className={`size-2.5 rounded-full ${mood && MOOD_LABELS[mood] ? MOOD_LABELS[mood].color : "bg-line-strong"}`}
           />
-          <span>{day.mood && MOOD_LABELS[day.mood] ? MOOD_LABELS[day.mood].zh : "记下状态"}</span>
+          <span>{mood && MOOD_LABELS[mood] ? MOOD_LABELS[mood].zh : "记下状态"}</span>
         </button>
 
         {moodOpen && (
@@ -60,10 +65,9 @@ export function MyState({ day }: { day: Day }) {
             {(["good", "okay", "bad"] as const).map((m) => (
               <button
                 key={m}
-                onClick={() => setMood(m)}
-                disabled={pending}
+                onClick={() => pickMood(m)}
                 className={`flex size-8 items-center justify-center rounded-soft transition-all
-                  ${day.mood === m ? "ring-2 ring-brand ring-offset-1" : "hover:scale-110"}`}
+                  ${mood === m ? "ring-2 ring-brand ring-offset-1" : "hover:scale-110"}`}
                 title={MOOD_LABELS[m].zh}
               >
                 <span className={`size-3 rounded-full ${MOOD_LABELS[m].color}`} />

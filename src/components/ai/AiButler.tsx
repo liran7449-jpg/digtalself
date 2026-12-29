@@ -147,14 +147,22 @@ export function AiButler({ provider }: { provider: string }) {
         for (;;) {
           const { done, value } = await reader.read();
           if (done) break;
-          const chunk = decoder.decode(value);
+          // stream:true：多字节字符被切在两个 chunk 边界时不会丢半个字
+          const chunk = decoder.decode(value, { stream: true });
           assistantText += chunk;
           setMessages((prev) => {
             const updated = [...prev];
-            updated[updated.length - 1].content = assistantText;
+            updated[updated.length - 1] = { ...updated[updated.length - 1], content: assistantText };
             return updated;
           });
         }
+        assistantText += decoder.decode();
+      }
+
+      // 流正常结束但一个字都没回来：别留一条空白回复，提示重试
+      if (!assistantText.trim()) {
+        setMessages((prev) => prev.slice(0, -1));
+        setError(true);
       }
     } catch (err: any) {
       if (err.name === "AbortError") {
