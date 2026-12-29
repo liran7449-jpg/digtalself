@@ -96,6 +96,17 @@ git fetch . <branch>:main                  # 同步本地 main
 
 每 15 秒带代理跑一次 `vercel ls ranlee --prod < /dev/null`（单次超时 40 秒），直到最新一条部署是 `● Ready`。如果是 `Error` 或 `Canceled`，用 `vercel inspect <url> --logs` 看构建日志。
 
+**Vercel CLI 卡住或没输出时**，改从 GitHub 查（Vercel 会把状态回报到提交上，带代理即可，不需要 gh）：
+
+```bash
+SHA=$(git rev-parse HEAD)
+curl -s -x http://127.0.0.1:7897 "https://api.github.com/repos/liran7449-jpg/digtalself/commits/$SHA/statuses"
+```
+
+只看 context 为 `Vercel – ranlee`、且对应 `Production – ranlee` 的那条。同一提交上还会有别的状态：
+- `Vercel – ranlee` 的 Preview 失败：预览环境没有 `DATABASE_URL`，预期内，不影响生产。
+- 其他项目（旧 Vercel 项目、Railway）发来的 failure 与线上无关，见手册「遗留」。
+
 ### 9. 线上验证
 
 - 用 curl 检查 `/`、`/login`、`/changelog`。未登录时返回 302 跳转登录页，属于正常。
