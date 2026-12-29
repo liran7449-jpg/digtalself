@@ -207,10 +207,7 @@ export default async function MetricsPage({
   return (
     <AppShell current="/me" width="wide">
       <header className="flex flex-wrap items-end justify-between gap-x-6 gap-y-4">
-        <div>
-          <p className="text-label text-ink-faint">仅你可见</p>
-          <h1 className="mt-1 font-display text-title text-ink">使用情况</h1>
-        </div>
+        <h1 className="font-display text-title text-ink">使用情况</h1>
         <nav className="flex rounded-soft border border-line p-0.5 text-small" aria-label="时间范围">
           {[7, 30].map((d) => (
             <Link
