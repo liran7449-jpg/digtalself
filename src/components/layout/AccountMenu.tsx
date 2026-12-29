@@ -16,10 +16,13 @@ import Link from "next/link";
  */
 export function AccountMenu({
   name,
-  hasUnreadChangelog = false
+  hasUnreadChangelog = false,
+  isOwner = false,
 }: {
   name: string | null;
   hasUnreadChangelog?: boolean;
+  /** 只有 owner 能看到「使用情况」入口；页面本身另有服务端校验 */
+  isOwner?: boolean;
 }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
@@ -120,6 +123,17 @@ export function AccountMenu({
               <span className="absolute right-4 top-1/2 size-2 -translate-y-1/2 rounded-full bg-red-500" />
             )}
           </Link>
+          {isOwner && (
+            <Link
+              role="menuitem"
+              href="/admin/metrics"
+              onClick={() => setOpen(false)}
+              className="block px-4 py-2.5 text-small text-ink-soft transition-colors
+                duration-[var(--duration-quick)] hover:bg-brand-soft hover:text-ink"
+            >
+              使用情况
+            </Link>
+          )}
           <button
             role="menuitem"
             type="button"

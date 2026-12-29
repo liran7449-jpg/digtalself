@@ -8,6 +8,7 @@ import { getCurrentUserId } from "@/lib/session";
 import { getAiConfig } from "@/lib/ai/config";
 import { getLatestChangelogDate } from "@/lib/changelog";
 import { Tracker } from "@/lib/analytics/Tracker";
+import { OWNER_ID } from "@/lib/analytics/owner";
 
 const NAV = [
   { href: "/today", label: "Today" },
@@ -86,6 +87,7 @@ export async function AppShell({
               <AccountMenu
                 name={me.name ?? me.username}
                 hasUnreadChangelog={!!hasUnreadChangelog}
+                isOwner={me.id === OWNER_ID}
               />
             )}
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildUserReport } from "./report";
+import { buildUserReport, dailySeries } from "./report";
 
 const U = { id: "me", username: "ran", name: "Ran" };
 const t = (iso: string) => new Date(iso);
@@ -35,12 +35,14 @@ describe("buildUserReport", () => {
 
   it("不同 sid 是不同的打开，按时间倒序；登录单独列", () => {
     const r = buildUserReport(U, [
-      ev("login", "2026-12-28T09:00:00Z"),
+      ev("login", "2026-12-28T09:00:00Z", { location: "广东 · Shenzhen", client: "iPhone · iOS 18.2 · 微信" }),
       ev("app_open", "2026-12-28T09:01:00Z", { sid: "a", path: "/", device: "desktop" }),
       ev("app_open", "2026-12-28T13:00:00Z", { sid: "b", path: "/", device: "mobile" }),
     ]);
     expect(r.sessions.map((s) => s.sid)).toEqual(["b", "a"]);
-    expect(r.logins).toEqual([t("2026-12-28T09:00:00Z")]);
+    expect(r.logins).toEqual([
+      { at: t("2026-12-28T09:00:00Z"), location: "广东 · Shenzhen", client: "iPhone · iOS 18.2 · 微信" },
+    ]);
     expect(r.lastSeen).toEqual(t("2026-12-28T13:00:00Z"));
   });
 
@@ -59,5 +61,19 @@ describe("buildUserReport", () => {
     const r = buildUserReport(U, []);
     expect(r.sessions).toEqual([]);
     expect(r.lastSeen).toBeNull();
+  });
+});
+
+describe("dailySeries", () => {
+  it("按北京时间自然日汇总，并补齐空日", () => {
+    const r = buildUserReport(U, [
+      // UTC 16:30 = 北京时间次日 00:30，应归到 12-29
+      ev("app_open", "2026-12-28T16:30:00Z", { sid: "x", path: "/", device: "mobile" }),
+      ev("page_time", "2026-12-28T16:31:00Z", { sid: "x", path: "/", ms: 60_000 }),
+    ]);
+    const s = dailySeries([r], 3, t("2026-12-29T12:00:00Z"));
+    expect(s.map((d) => d.day)).toEqual(["2026-12-27", "2026-12-28", "2026-12-29"]);
+    expect(s[2]).toEqual({ day: "2026-12-29", activeMs: 60_000, opens: 1, people: 1 });
+    expect(s[0].opens).toBe(0);
   });
 });

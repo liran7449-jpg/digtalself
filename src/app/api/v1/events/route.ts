@@ -9,6 +9,7 @@
 import { z } from "zod";
 import { getCurrentUserId } from "@/lib/session";
 import { trackMany } from "@/lib/analytics/track";
+import { requestContext } from "@/lib/analytics/context";
 
 const NAV_TARGETS = ["today", "moments", "kepon", "me", "ai"] as const;
 
@@ -52,11 +53,13 @@ export async function POST(req: Request) {
   if (!parsed.success) return new Response(null, { status: 400 });
 
   const now = Date.now();
+  // 属地和设备由服务端从请求头推出，前端无法伪造；只挂在「打开」事件上
+  const ctx = requestContext(req.headers);
   await trackMany(
     userId,
     parsed.data.events.map((e) => ({
       name: e.name,
-      props: e.props,
+      props: e.name === "app_open" ? { ...e.props, ...ctx } : e.props,
       // 客户端时钟不可信：超出「过去 24 小时 ~ 现在」就用服务器时间
       at: new Date(e.at > now || e.at < now - DAY_MS ? now : e.at),
     })),
