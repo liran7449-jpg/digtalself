@@ -38,6 +38,13 @@ export async function* streamAi(opts: StreamOptions): AsyncIterable<StreamChunk>
       model: config.model,
       max_tokens: 1000,
       stream: true,
+      /**
+       * 关掉推理模型的思考。deepseek-flash 默认先想一段再开口，
+       * 实测首字从约 1.5 秒降到约 0.5 秒，而思考内容用户看不到。
+       * 这个网关只认 thinking:{type:"disabled"}，别的写法会 422
+       * （见 ai-breakdown-service.ts 的注释）。
+       */
+      thinking: { type: "disabled" },
       system: systemPrompt,
       messages,
     }),
